@@ -1,0 +1,9 @@
+.venv/
+frontend/node_modules/
+tests/
+data/
+scripts/
+*.log
+*.parquet
+.env
+.env.*

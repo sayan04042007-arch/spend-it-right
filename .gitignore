@@ -1,0 +1,24 @@
+# Python & Virtual Environments
+.venv/
+frontend/node_modules/
+dist/
+src/spend_it_right/web/dist/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Raw / Large Local Data & Models (follow platform license rules)
+data/raw/
+data/processed/
+artifacts/
+*.parquet
+*.pkl
+*.joblib
+*.log

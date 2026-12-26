@@ -1,0 +1,2 @@
+# Full local ML training, data collection, and evaluation dependencies
+-e .[ml,dev]

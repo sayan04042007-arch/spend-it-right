@@ -1,0 +1,7 @@
+# Lightweight web runtime dependencies for Vercel Serverless Deployment
+fastapi>=0.115
+pydantic>=2.9
+numpy>=2.0
+scipy>=1.14
+google-genai>=1.0
+python-dotenv>=1.0

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spend It Right — Live2.ai × EnCode</title>
+  <style>
+    :root {
+      --bg: #0e101b;
+      --surface: #171a2b;
+      --surface-2: #1f2338;
+      --border: #2c3150;
+      --text: #eef1f8;
+      --muted: #9aa4c2;
+      --accent: #7c5cff;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+    }
+    .brand-title { font-size: 1.2rem; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+    .pill {
+      font-size: 0.75rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(124, 92, 255, 0.18); color: #c4b5fd; border: 1px solid rgba(124, 92, 255, 0.4);
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .pill.warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 20px;
+      max-width: 1440px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+    }
+    @media (max-width: 1040px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.04em; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent); color: white; border: none; border-radius: 8px;
+      padding: 9px 16px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.92; }
+    button.approve { background: var(--green); color: #04130a; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .conflict-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px; padding: 12px; margin-bottom: 10px;
+    }
+    .chat-pane { display: flex; flex-direction: column; height: calc(100vh - 110px); position: sticky; top: 18px; }
+    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 12px; }
+    .msg { padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; white-space: pre-wrap; }
+    .msg.user { background: rgba(124, 92, 255, 0.22); align-self: flex-end; max-width: 90%; }
+    .msg.bot { background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; max-width: 95%; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+    .chip { font-size: 0.76rem; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+    .footer-meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand-title">
+      <span>Spend It Right</span>
+      <span class="pill" id="modeBadge">Loading...</span>
+      <span class="pill" id="llmBadge">LLM: checking</span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="approvalStatus" class="pill warn">Pending Manager Approval</span>
+      <button class="approve" onclick="approveCurrentPlan()">Approve Plan</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <main>
+      <div class="card">
+        <h2>1. Campaign Brief & Hard Limits</h2>
+        <div class="controls">
+          <div>
+            <label>Brand & Goal</label>
+            <input id="brandInput" type="text" />
+          </div>
+          <div>
+            <label>Budget (₹ INR)</label>
+            <input id="budgetInput" type="number" step="10000" />
+          </div>
+          <div>
+            <label>Risk Aversion (λ): <span id="lambdaVal">0.35</span></label>
+            <input id="lambdaSlider" type="range" min="0" max="0.9" step="0.05" value="0.35" oninput="onSliderChange(this.value)" />
+          </div>
+          <div>
+            <button onclick="recomputePlan()">Update Plan</button>
+          </div>
+        </div>
+        <div class="chips" id="constraintChips"></div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="kpi"><div class="label">Total Spend</div><div class="value" id="kpiSpend">—</div></div>
+        <div class="kpi"><div class="label">Expected Views (28d)</div><div class="value" id="kpiExpected">—</div></div>
+        <div class="kpi"><div class="label">80% Outcome Range</div><div class="value" id="kpiRange">—</div></div>
+        <div class="kpi"><div class="label">Creators Backed</div><div class="value" id="kpiCreators">—</div></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Recommended Spending Plan</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Creator</th>
+              <th>Tier</th>
+              <th>Posts</th>
+              <th>Spend</th>
+              <th>Expected (80% Range)</th>
+              <th>28d Delivery</th>
+              <th>Evidence & Reason</th>
+            </tr>
+          </thead>
+          <tbody id="allocBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>3. Disagreement Ledger (How Agent Conflicts Were Settled)</h2>
+        <div id="disagreementBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>4. Strongest Rejected Candidates & Why</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Creator</th>
+              <th>Tier / Price</th>
+              <th>Expected / Post</th>
+              <th>Trust Risk</th>
+              <th>Rejection Reason</th>
+            </tr>
+          </thead>
+          <tbody id="rejectedBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>5. What New Information Would Change This Plan</h2>
+        <ul id="sensitivityList" style="margin:0; padding-left:18px; color:var(--text);"></ul>
+        <p style="font-size:0.78rem; color:var(--muted); margin:12px 0 0;">
+          Honesty notice: Past posts suggest what may work; they do not prove what will. Audience demographics not observed in public API data are never claimed.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="footer-meta" id="telemetryFooter">Telemetry loading...</div>
+      </div>
+    </main>
+
+    <aside class="card chat-pane">
+      <h2>Manager Q&A & Live Edits</h2>
+      <div class="chat-log" id="chatLog">
+        <div class="msg bot">Ask me anything about this spending plan (e.g., "Why not FragArena Esports?") or request a live change (e.g., "Cut the budget to ₹6,00,000").</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input id="chatInput" type="text" placeholder="Ask a question or change budget/limits..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button onclick="sendChat()">Send</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    let currentBrief = null;
+    let currentPlan = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function fmtINR(n) {
+      return '₹' + Math.round(n).toLocaleString('en-IN');
+    }
+    function fmtNum(n) {
+      return Math.round(n).toLocaleString('en-IN');
+    }
+
+    function renderAll(brief, plan) {
+      currentBrief = brief;
+      currentPlan = plan;
+      document.getElementById('brandInput').value = `${brief.brand} (${brief.goal})`;
+      document.getElementById('budgetInput').value = brief.budget_inr;
+      document.getElementById('lambdaSlider').value = plan.risk_aversion_lambda;
+      document.getElementById('lambdaVal').textContent = Number(plan.risk_aversion_lambda).toFixed(2);
+
+      document.getElementById('constraintChips').innerHTML = `
+        <span class="chip">Min creators: ≥ ${brief.min_creators}</span>
+        <span class="chip">Mega (≥1M): ≤ ${brief.max_mega_creators}</span>
+        <span class="chip">Max posts/creator: ≤ ${brief.max_posts_per_creator}</span>
+        <span class="chip">Max creator share: ≤ ${Math.round(brief.max_creator_budget_share * 100)}% (${fmtINR(brief.budget_inr * brief.max_creator_budget_share)})</span>
+        <span class="chip">Topics: ${esc(brief.audience_and_topics.join(', '))}</span>
+        <span class="chip">Avoid: ${esc(brief.avoid.join(', '))}</span>
+      `;
+
+      document.getElementById('kpiSpend').textContent = `${fmtINR(plan.total_spend_inr)} / ${fmtINR(brief.budget_inr)}`;
+      document.getElementById('kpiExpected').textContent = fmtNum(plan.total_expected_views);
+      document.getElementById('kpiRange').textContent = `${fmtNum(plan.total_low_views)} – ${fmtNum(plan.total_high_views)}`;
+      document.getElementById('kpiCreators').textContent = `${plan.allocations.length} creators`;
+
+      const statusBadge = document.getElementById('approvalStatus');
+      if (plan.approved) {
+        statusBadge.textContent = 'Approved';
+        statusBadge.className = 'pill ok';
+      } else {
+        statusBadge.textContent = 'Pending Manager Approval';
+        statusBadge.className = 'pill warn';
+      }
+
+      document.getElementById('allocBody').innerHTML = plan.allocations.map(a => `
+        <tr>
+          <td><strong>${esc(a.creator_name)}</strong></td>
+          <td>${esc(a.band_name)}${a.is_mega ? ' (≥1M)' : ''}</td>
+          <td>${a.posts}</td>
+          <td>${fmtINR(a.total_spend_inr)}</td>
+          <td><strong>${fmtNum(a.expected_views)}</strong><br><span style="color:var(--muted);font-size:0.78rem;">[${fmtNum(a.low_views)} – ${fmtNum(a.high_views)}]</span></td>
+          <td>${Math.round(a.delivery_probability * 100)}%</td>
+          <td style="font-size:0.8rem;color:var(--muted);">${a.reasons.map(esc).join(' • ')}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('disagreementBox').innerHTML = plan.disagreements.length
+        ? plan.disagreements.map(d => `
+            <div class="conflict-box">
+              <strong>${esc(d.creator_name)}</strong>: ${esc(d.conflict_summary)}
+              <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">
+                ${Object.entries(d.agent_positions).map(([k, v]) => `<div>• <b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}
+              </div>
+              <div style="margin-top:6px;font-size:0.84rem;">
+                <b>Settled Policy:</b> <code>${esc(d.chosen_policy)}</code> — ${esc(d.resolution_reason)}
+              </div>
+            </div>
+          `).join('')
+        : '<div style="color:var(--muted);">No unresolved conflicts among current eligible candidates.</div>';
+
+      document.getElementById('rejectedBody').innerHTML = plan.rejected_candidates.slice(0, 6).map(r => `
+        <tr>
+          <td>${esc(r.creator_name)}</td>
+          <td>${esc(r.band_name)} (${fmtINR(r.price_per_post_inr)})</td>
+          <td>${fmtNum(r.expected_views_per_post)}</td>
+          <td>${r.auditor_risk_score.toFixed(2)}</td>
+          <td style="color:var(--muted);font-size:0.82rem;">${esc(r.rejection_reason)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('sensitivityList').innerHTML = plan.what_would_change_plan.map(s => `
+        <li style="margin-bottom:6px;"><strong>${esc(s.trigger)}:</strong> <span style="color:var(--muted);">${esc(s.detail)}</span></li>
+      `).join('');
+
+      const t = plan.telemetry || {};
+      document.getElementById('telemetryFooter').innerHTML = `
+        <span>Model: <b>${esc(t.llm_model || 'deterministic')}</b></span>
+        <span>Tokens: <b>${t.input_tokens || 0} in / ${t.output_tokens || 0} out</b></span>
+        <span>LLM Cost: <b>$${(t.llm_cost_usd || 0).toFixed(5)} (₹${(t.llm_cost_inr || 0).toFixed(3)})</b></span>
+        <span>MILP: <b>${t.solver_ms || 0} ms</b> | Total: <b>${t.total_latency_ms || 0} ms</b></span>
+      `;
+    }
+
+    async function init() {
+      const res = await fetch('/api/init');
+      const data = await res.json();
+      document.getElementById('modeBadge').textContent = data.mode === 'trained_dataset' ? 'Trained Model Active' : 'Demo Preview';
+      document.getElementById('llmBadge').textContent = data.live_llm_enabled ? 'Gemini Connected' : 'Deterministic Fallback';
+      renderAll(data.brief, data.plan);
+    }
+
+    async function recomputePlan() {
+      const newBudget = parseInt(document.getElementById('budgetInput').value, 10) || currentBrief.budget_inr;
+      const riskVal = parseFloat(document.getElementById('lambdaSlider').value);
+      const updatedBrief = { ...currentBrief, budget_inr: newBudget };
+      const res = await fetch('/api/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brief: updatedBrief, risk_aversion_lambda: riskVal }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail);
+        return;
+      }
+      const data = await res.json();
+      renderAll(updatedBrief, data.plan);
+    }
+
+    function onSliderChange(val) {
+      document.getElementById('lambdaVal').textContent = Number(val).toFixed(2);
+      recomputePlan();
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      const log = document.getElementById('chatLog');
+      const uMsg = document.createElement('div');
+      uMsg.className = 'msg user';
+      uMsg.textContent = msg;
+      log.appendChild(uMsg);
+      log.scrollTop = log.scrollHeight;
+
+      const riskVal = parseFloat(document.getElementById('lambdaSlider').value);
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg, brief: currentBrief, risk_aversion_lambda: riskVal }),
+      });
+      const data = await res.json();
+      const bMsg = document.createElement('div');
+      bMsg.className = 'msg bot';
+      bMsg.textContent = data.reply;
+      log.appendChild(bMsg);
+      log.scrollTop = log.scrollHeight;
+      if (data.plan) {
+        renderAll(data.brief, data.plan);
+      }
+    }
+
+    async function approveCurrentPlan() {
+      const res = await fetch('/api/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: currentPlan }),
+      });
+      const data = await res.json();
+      renderAll(currentBrief, data.plan);
+    }
+
+    init();
+  </script>
+</body>
+</html>
